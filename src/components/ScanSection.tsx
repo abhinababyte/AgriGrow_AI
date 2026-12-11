@@ -150,11 +150,11 @@ const ScanSection = ({ onScanComplete }: ScanSectionProps) => {
 
   const processImage = async (file: File) => {
     try {
-      // Reduce payload size to prevent browser/network failures when invoking the backend function.
+      // Downscale to 512px (matching training resolution) for fast upload and VLM vision tokenization.
       const compressed = await fileToCompressedDataUrl(file, {
-        maxSize: 1280,
+        maxSize: 512,
         mimeType: "image/jpeg",
-        quality: 0.82,
+        quality: 0.78,
       });
       setImage(compressed);
     } catch (e) {

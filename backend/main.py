@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_http_client: httpx.AsyncClient | None = None
+_diagnosis_cache: OrderedDict[tuple[str, str, str], dict[str, Any]] = OrderedDict()
+MAX_CACHE_ENTRIES = 64
+
+
+def get_http_client() -> httpx.AsyncClient:
+    """Reuse a persistent AsyncClient so TLS/TCP connections stay pooled across scans."""
+    global _http_client
+    if _http_client is None or _http_client.is_closed:
+        _http_client = httpx.AsyncClient(timeout=95.0)
+    return _http_client
 
 
 def read_state() -> dict[str, Any]:
@@ -104,7 +117,10 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
 def normalize_diagnosis(raw: dict[str, Any], model_source: str) -> dict[str, Any]:
     problem_name = str(raw.get("problemName") or "Unable to Analyze").strip()
     try:
-        confidence = max(0, min(100, int(round(float(raw.get("confidence", 0))))))
+        raw_conf = float(raw.get("confidence", 0))
+        if 0 < raw_conf <= 1.0:
+            raw_conf *= 100.0
+        confidence = max(0, min(100, int(round(raw_conf))))
     except (TypeError, ValueError):
         confidence = 0
 
@@ -190,7 +206,13 @@ async def analyze_plant(payload: AnalyzePlantRequest) -> JSONResponse:
 
     cfg = get_config()
     target_lang = (payload.language or "English").strip()[:40] or "English"
-    image_id = hashlib.sha256(payload.imageBase64[:2500].encode("utf-8")).hexdigest()[:16]
+    full_hash = hashlib.sha256(payload.imageBase64.encode("utf-8")).hexdigest()
+    image_id = full_hash[:16]
+    cache_key = (full_hash, target_lang, cfg["colab_url"])
+
+    if cache_key in _diagnosis_cache:
+        _diagnosis_cache.move_to_end(cache_key)
+        return JSONResponse({"diagnosis": _diagnosis_cache[cache_key]})
 
     user_prompt = (
         f"Image ID: {image_id}\n"
@@ -205,19 +227,33 @@ async def analyze_plant(payload: AnalyzePlantRequest) -> JSONResponse:
     raw_model_output: str | None = None
     model_source = "Unknown"
 
-    vision_compact_prompt = (
-        f"Image ID: {image_id}\n"
-        "Inspect this plant leaf image. Return ONLY compact JSON (no markdown) with:\n"
-        '{"problemName": string ("Healthy Plant" or "Unable to Analyze" or exact crop+disease), '
-        '"confidence": number (0-100), '
-        '"visibleSymptoms": string (1 short sentence), '
-        '"nutrientDeficiencies": string (1 short sentence), '
-        '"severity": "low" | "medium" | "high"}'
-    )
+    has_adaption_rag = bool(cfg["adaption_key"])
+    if has_adaption_rag:
+        # Minimal VLM output (~22 tokens) minimizes 31B GPU decoding latency;
+        # fast Adaption text model expands full treatments & localization in ~2-3s.
+        vision_prompt = (
+            f"Image ID: {image_id}\n"
+            "Classify this plant leaf. Return ONLY compact JSON:\n"
+            '{"problemName": string ("Healthy Plant" or "Unable to Analyze" or crop+disease), '
+            '"confidence": integer (0-100), '
+            '"severity": "low" | "medium" | "high"}'
+        )
+        vlm_max_tokens = 55
+    else:
+        vision_prompt = (
+            f"Image ID: {image_id}\n"
+            "Inspect this plant leaf image. Return ONLY compact JSON (no markdown) with:\n"
+            '{"problemName": string ("Healthy Plant" or "Unable to Analyze" or exact crop+disease), '
+            '"confidence": number (0-100), '
+            '"visibleSymptoms": string (1 short sentence), '
+            '"nutrientDeficiencies": string (1 short sentence), '
+            '"severity": "low" | "medium" | "high"}'
+        )
+        vlm_max_tokens = 220
 
-    async with httpx.AsyncClient(timeout=95.0) as http:
+    http = get_http_client()
+    if True:
         # 1. Primary path: User's AutoScientist-trained VLM served on Colab/Kaggle
-        # Keep max_tokens <= 220 so response finishes in ~25-40s (under Cloudflare Tunnel's 100s 524 limit).
         if cfg["colab_url"]:
             try:
                 resp = await http.post(
@@ -228,13 +264,13 @@ async def analyze_plant(payload: AnalyzePlantRequest) -> JSONResponse:
                             {
                                 "role": "user",
                                 "content": [
-                                    {"type": "text", "text": vision_compact_prompt},
+                                    {"type": "text", "text": vision_prompt},
                                     {"type": "image_url", "image_url": {"url": payload.imageBase64}},
                                 ],
                             },
                         ],
-                        "temperature": 0.2,
-                        "max_tokens": 220,
+                        "temperature": 0.0,
+                        "max_tokens": vlm_max_tokens,
                     },
                 )
                 if resp.is_success:
@@ -242,24 +278,25 @@ async def analyze_plant(payload: AnalyzePlantRequest) -> JSONResponse:
                     vlm_text = data["choices"][0]["message"]["content"]
                     vlm_json = extract_json_object(vlm_text)
 
-                    # Enrich treatments + localize into target_lang using Adaption RAG (fast text call)
+                    # Enrich treatments + localize into target_lang using fast Adaption model (single-turn, ~2-3s)
                     if cfg["adaption_key"] and vlm_json.get("problemName") != "Unable to Analyze":
+                        if isinstance(vlm_json.get("confidence"), (int, float)) and 0 < vlm_json["confidence"] <= 1.0:
+                            vlm_json["confidence"] = round(vlm_json["confidence"] * 100)
                         enrich_prompt = (
                             f"Vision diagnosis from trained plant pathology VLM:\n{json.dumps(vlm_json)}\n\n"
                             f"Using that exact diagnosis, return ONLY valid JSON matching:\n"
                             '{"problemName": string (English), "problemNameLocal": string, '
-                            '"confidence": number, "visibleSymptoms": string, "nutrientDeficiencies": string, '
+                            '"confidence": number (0-100), "visibleSymptoms": string, "nutrientDeficiencies": string, '
                             '"cause": string, "organicTreatment": string, "chemicalTreatment": string, '
                             '"preventionTips": string[], "severity": "low"|"medium"|"high"}\n'
                             f"Write problemNameLocal and all descriptive/treatment fields in simple, farmer-friendly {target_lang}."
                         )
+                        fast_enrich_model = os.environ.get("ADAPTION_ENRICH_MODEL", "gemma-4-26b-a4b-it").strip()
                         rag_body: dict[str, Any] = {
-                            "model": f"stack:{cfg['stack_slug']}" if cfg["stack_slug"] else cfg["chat_model"],
+                            "model": fast_enrich_model,
                             "instructions": PLANT_SYSTEM_PROMPT,
                             "input": enrich_prompt,
                         }
-                        if cfg["knowledge_dataset_id"] and not cfg["stack_slug"]:
-                            rag_body["tools"] = [{"type": "file_search", "dataset_ids": [cfg["knowledge_dataset_id"]]}]
                         rag_resp = await http.post(
                             "https://api.prod.adaptionlabs.ai/api/v1/responses",
                             headers={
@@ -268,8 +305,8 @@ async def analyze_plant(payload: AnalyzePlantRequest) -> JSONResponse:
                             },
                             json=rag_body,
                         )
-                        if rag_resp.status_code == 400 and "tools" in rag_body:
-                            rag_body.pop("tools", None)
+                        if not rag_resp.is_success and fast_enrich_model != cfg["chat_model"]:
+                            rag_body["model"] = cfg["chat_model"]
                             rag_resp = await http.post(
                                 "https://api.prod.adaptionlabs.ai/api/v1/responses",
                                 headers={
@@ -372,6 +409,11 @@ async def analyze_plant(payload: AnalyzePlantRequest) -> JSONResponse:
             },
             model_source,
         )
+
+    if diagnosis.get("problemName") != "Unable to Analyze":
+        _diagnosis_cache[cache_key] = diagnosis
+        while len(_diagnosis_cache) > MAX_CACHE_ENTRIES:
+            _diagnosis_cache.popitem(last=False)
 
     return JSONResponse({"diagnosis": diagnosis})
 
