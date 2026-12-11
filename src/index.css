@@ -1,0 +1,297 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap');
+
+@layer base {
+  :root {
+    /* Nature-based color palette */
+    --background: 45 30% 97%;
+    --foreground: 25 25% 15%;
+
+    --card: 45 40% 98%;
+    --card-foreground: 25 25% 15%;
+
+    --popover: 45 40% 98%;
+    --popover-foreground: 25 25% 15%;
+
+    /* Leaf Green - Primary */
+    --primary: 142 60% 40%;
+    --primary-foreground: 45 30% 98%;
+    --primary-light: 142 55% 55%;
+    --primary-dark: 142 65% 28%;
+
+    /* Earth Brown - Secondary */
+    --secondary: 30 35% 35%;
+    --secondary-foreground: 45 30% 98%;
+    --secondary-light: 30 30% 50%;
+
+    /* Golden Wheat - Accent */
+    --accent: 45 85% 55%;
+    --accent-foreground: 25 25% 15%;
+    --accent-light: 45 90% 70%;
+
+    /* Sky Blue */
+    --sky: 200 75% 55%;
+    --sky-foreground: 45 30% 98%;
+    --sky-light: 200 80% 75%;
+
+    --muted: 45 20% 92%;
+    --muted-foreground: 25 15% 45%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 45 30% 98%;
+
+    --border: 45 25% 85%;
+    --input: 45 25% 85%;
+    --ring: 142 60% 40%;
+
+    --radius: 0.75rem;
+
+    /* Custom gradients */
+    --gradient-hero: linear-gradient(135deg, hsl(142 60% 40% / 0.9), hsl(142 65% 28% / 0.95));
+    --gradient-nature: linear-gradient(180deg, hsl(142 55% 55% / 0.1), hsl(45 85% 55% / 0.1));
+    --gradient-earth: linear-gradient(135deg, hsl(30 35% 35%), hsl(25 40% 25%));
+    --gradient-sky: linear-gradient(180deg, hsl(200 80% 75% / 0.3), transparent);
+    --gradient-card: linear-gradient(145deg, hsl(45 40% 98%), hsl(45 35% 95%));
+    --gradient-scan: linear-gradient(180deg, hsl(142 60% 40% / 0.2), hsl(45 85% 55% / 0.1));
+
+    /* Shadows */
+    --shadow-soft: 0 4px 20px -4px hsl(25 25% 15% / 0.08);
+    --shadow-medium: 0 8px 30px -6px hsl(25 25% 15% / 0.12);
+    --shadow-glow: 0 0 40px hsl(142 60% 40% / 0.25);
+    --shadow-card: 0 2px 16px -2px hsl(25 25% 15% / 0.06);
+
+    /* Sidebar */
+    --sidebar-background: 45 30% 97%;
+    --sidebar-foreground: 25 25% 15%;
+    --sidebar-primary: 142 60% 40%;
+    --sidebar-primary-foreground: 45 30% 98%;
+    --sidebar-accent: 45 85% 55%;
+    --sidebar-accent-foreground: 25 25% 15%;
+    --sidebar-border: 45 25% 85%;
+    --sidebar-ring: 142 60% 40%;
+  }
+
+  .dark {
+    --background: 25 25% 8%;
+    --foreground: 45 25% 95%;
+
+    --card: 25 22% 12%;
+    --card-foreground: 45 25% 95%;
+
+    --popover: 25 22% 12%;
+    --popover-foreground: 45 25% 95%;
+
+    --primary: 142 55% 50%;
+    --primary-foreground: 25 25% 8%;
+    --primary-light: 142 50% 60%;
+    --primary-dark: 142 60% 35%;
+
+    --secondary: 30 25% 25%;
+    --secondary-foreground: 45 25% 95%;
+    --secondary-light: 30 20% 40%;
+
+    --accent: 45 80% 50%;
+    --accent-foreground: 25 25% 8%;
+    --accent-light: 45 85% 65%;
+
+    --sky: 200 70% 50%;
+    --sky-foreground: 25 25% 8%;
+    --sky-light: 200 75% 70%;
+
+    --muted: 25 20% 18%;
+    --muted-foreground: 45 15% 60%;
+
+    --destructive: 0 65% 45%;
+    --destructive-foreground: 45 25% 95%;
+
+    --border: 25 20% 20%;
+    --input: 25 20% 20%;
+    --ring: 142 55% 50%;
+
+    --gradient-hero: linear-gradient(135deg, hsl(142 55% 50% / 0.85), hsl(142 60% 35% / 0.9));
+    --gradient-nature: linear-gradient(180deg, hsl(142 50% 60% / 0.08), hsl(45 80% 50% / 0.05));
+    --gradient-earth: linear-gradient(135deg, hsl(30 25% 25%), hsl(25 30% 15%));
+    --gradient-sky: linear-gradient(180deg, hsl(200 75% 70% / 0.15), transparent);
+    --gradient-card: linear-gradient(145deg, hsl(25 22% 12%), hsl(25 20% 10%));
+    --gradient-scan: linear-gradient(180deg, hsl(142 55% 50% / 0.15), hsl(45 80% 50% / 0.08));
+
+    --shadow-soft: 0 4px 20px -4px hsl(0 0% 0% / 0.3);
+    --shadow-medium: 0 8px 30px -6px hsl(0 0% 0% / 0.4);
+    --shadow-glow: 0 0 40px hsl(142 55% 50% / 0.2);
+    --shadow-card: 0 2px 16px -2px hsl(0 0% 0% / 0.2);
+
+    --sidebar-background: 25 25% 8%;
+    --sidebar-foreground: 45 25% 95%;
+    --sidebar-primary: 142 55% 50%;
+    --sidebar-primary-foreground: 25 25% 8%;
+    --sidebar-accent: 45 80% 50%;
+    --sidebar-accent-foreground: 25 25% 8%;
+    --sidebar-border: 25 20% 20%;
+    --sidebar-ring: 142 55% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Nunito', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', sans-serif;
+  }
+}
+
+@layer components {
+  .nature-card {
+    @apply bg-card rounded-2xl border border-border/50;
+    background: var(--gradient-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .nature-card-hover {
+    @apply nature-card transition-all duration-300;
+  }
+
+  .nature-card-hover:hover {
+    box-shadow: var(--shadow-medium);
+    transform: translateY(-4px);
+  }
+
+  .scan-glow {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .text-gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-accent {
+    background: linear-gradient(135deg, hsl(var(--accent)), hsl(var(--primary)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-nature-gradient {
+    background: var(--gradient-nature);
+  }
+
+  .bg-hero-gradient {
+    background: var(--gradient-hero);
+  }
+
+  .bg-scan-gradient {
+    background: var(--gradient-scan);
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-float-delayed {
+    animation: float 6s ease-in-out infinite 2s;
+  }
+
+  .animate-pulse-slow {
+    animation: pulse-slow 3s ease-in-out infinite;
+  }
+
+  .animate-grow {
+    animation: grow 1.5s ease-out forwards;
+  }
+
+  .animate-scan {
+    animation: scan 2s ease-in-out infinite;
+  }
+
+  .animate-leaf-sway {
+    animation: leaf-sway 4s ease-in-out infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(2deg);
+  }
+}
+
+@keyframes pulse-slow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes grow {
+  0% {
+    transform: scale(0) rotate(-45deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1) rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes scan {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+}
+
+@keyframes leaf-sway {
+  0%, 100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.5);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.7);
+}

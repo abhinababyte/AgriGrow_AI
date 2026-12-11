@@ -1,0 +1,18 @@
+/* AgriGrow AI - Custom App Styles */
+
+/* Smooth scrolling for the entire page */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Remove default outline on interactive elements for cleaner look */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Better touch targets on mobile */
+@media (max-width: 768px) {
+  button, a {
+    min-height: 44px;
+  }
+}
