@@ -9,6 +9,13 @@ AI-powered crop health & plant disease detection web app built for **AI BuildFes
 
 ---
 
+## Demo Video
+
+- **YouTube Demo:** https://youtu.be/HnCA393U8IE
+- **Google Drive Mirror:** https://drive.google.com/file/d/1dhNgQyLETjCJ1OxLojuYsFGLNFAtwM-T/view?usp=sharing
+
+---
+
 ## Adaption & Prototype Screenshots
 
 | Adaption Runs Overview | Invented Agronomy Dataset | Adaptive Data (1,200 Rows) |
